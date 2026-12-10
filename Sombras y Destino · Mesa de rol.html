@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Sombras y Destino · Mesa de rol</title>
+<meta name="claude:search" content="Herramienta para llevar mesas de rol con el Sistema de Baraja Sombras y Destino (Mouse Guard con cartas de póker). Permite crear personajes con raza y clase, calcular HP, AC y modificadores, llevar el combate por turnos, tirar dados y armar mapas con fichas de enemigos y aliados compartidos en vivo, con una imagen de referencia del lugar. El carnaval tiene minijuegos aleatorios con música de fondo. Suena música de fondo en todas las pestañas; el barco pirata y el carnaval tienen su propia canción, el cementerio y la posada otra, la tienda de recuerdos otra más, y los minijuegos del carnaval la suya. Los dados iniciales salen de 2 a 6 y hay que asignarlos. Se puede crear un personaje aleatorio. Subir de nivel pide confirmación. Cada habilidad muestra su tipo de acción y sus usos. Cada nivel permite elegir entre una habilidad débil o una fuerte. Incluye una guía de Backdoors, con un encargado con quien conversar en cada puerta, y de Maldiciones. Estilo pergamino con palos de naipes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=EB+Garamond:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eddcb4;--card:#fbf3de;--ink:#3a2812;--mut:#7d6845;--acc:#8c2f1b;--line:#cdb685;--in:#fffaf0;--pi:#2f2a55;--tr:#2f6b34;--co:#b3261e;--di:#1f5f8a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16261c;--card:#20362a;--ink:#f1e6c8;--mut:#a9b79b;--acc:#e8a65a;--line:#3d5a47;--in:#162a1e;--pi:#b9b4f0;--tr:#8fd18f;--co:#ff8f86;--di:#8cc7ee}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16261c;--card:#20362a;--ink:#f1e6c8;--mut:#a9b79b;--acc:#e8a65a;--line:#3d5a47;--in:#162a1e;--pi:#b9b4f0;--tr:#8fd18f;--co:#ff8f86;--di:#8cc7ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "EB Garamond",Georgia,serif}
+header{padding:18px 16px 6px;max-width:980px;margin:auto}
+h1{font:400 clamp(26px,6vw,40px)/1.1 Rye,Georgia,serif;margin:0;color:var(--acc)}
+h2{font:400 20px Rye,Georgia,serif;margin:0 0 8px;color:var(--acc)}
+.sub{color:var(--mut);margin:4px 0 0}
+nav{display:flex;gap:6px;max-width:980px;margin:10px auto 0;padding:0 16px;overflow-x:auto}
+nav button{flex:1;min-width:max-content}
+main{max-width:980px;margin:auto;padding:12px 16px 90px}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:2px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.on{background:var(--acc);color:var(--card);border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--card);border-color:var(--acc);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{background:var(--in);border:2px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=number]{width:72px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:240px 1fr}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mut{color:var(--mut)}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.st div{border:2px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.big{font:400 28px Rye,serif;line-height:1.1}
+.sk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.sk button{display:flex;justify-content:space-between}
+.list button{display:block;width:100%;text-align:left;margin-bottom:6px}
+.s-pi{color:var(--pi)}.s-tr{color:var(--tr)}.s-co{color:var(--co)}.s-di{color:var(--di)}
+.f{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid var(--line);border-radius:8px;margin-bottom:8px;flex-wrap:wrap}
+.f.t{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.f .n{flex:1;min-width:130px;font-weight:700}
+.hp{min-width:64px;text-align:center;font-weight:700}
+.warn{color:var(--co);margin:2px 0}
+.dice{display:flex;flex-wrap:wrap;gap:8px}
+.dice button{width:74px;height:74px;font:400 18px Rye,serif}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:640px;margin:auto;background:var(--acc);color:var(--card);padding:10px 14px;border-radius:10px;display:none;font-weight:700;z-index:5}
+.log p{margin:3px 0;border-bottom:1px dashed var(--line)}
+.mw{overflow:auto;border:2px solid var(--line);border-radius:8px;margin-bottom:14px}
+.tool.on{background:var(--acc);color:var(--card)}
+.lg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.lg .card{margin:0}
+body{transition:background .4s,color .4s}
+body[data-p=p1]{color-scheme:dark;--bg:#3a230f;--card:#4b2f16;--ink:#f7dd8c;--mut:#caa75e;--acc:#f4b92f;--line:#7d5c27;--in:#2c1a0a}
+body[data-p=p2]{color-scheme:light;--bg:#c9c9c9;--card:#e8e8e8;--ink:#1f1f1f;--mut:#5f5f5f;--acc:#3a3a3a;--line:#9b9b9b;--in:#f6f6f6}
+body[data-p=p3]{color-scheme:dark;--bg:#24102f;--card:#34184a;--ink:#ecd9ff;--mut:#b08fd0;--acc:#c77dff;--line:#5b2f80;--in:#1b0b25}
+body[data-p=p4]{color-scheme:dark;--bg:#120a1b;--card:#1d1129;--ink:#d9c8ee;--mut:#8e76a8;--acc:#8f5bd1;--line:#3b2455;--in:#0c0612}
+button.card{display:block;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.card:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.card.sel:disabled{opacity:1}
+button.card.sel{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+#ch{max-height:360px;overflow:auto;padding:2px}
+.bub{max-width:88%;padding:8px 12px;border-radius:12px;margin:6px 0;border:2px solid var(--acc);background:var(--in)}
+.bub.p{margin-left:auto;background:var(--acc);color:var(--card);border-color:var(--acc)}
+.hide{display:none}
+</style></head><body>
+<header><h1>Sombras y Destino</h1><p class="sub">Tu mesa de rol con el Sistema de Baraja: personajes, combate y dados.</p><button id="bgb" onclick="bgTog()" style="margin-top:8px"></button></header>
+<nav id="nav"></nav>
+<main>
+<section id="t-pj"><div class="grid"><div class="card"><h2>Personajes</h2><div id="list" class="list"></div><button class="pri" onclick="newC()">Crear personaje</button> <button onclick="randC()">Personaje aleatorio</button></div><div id="sheet"></div></div></section>
+<section id="t-fi" class="hide"></section>
+<section id="t-di" class="hide"></section>
+<section id="t-ma" class="hide"></section>
+<section id="t-bd" class="hide"></section>
+<section id="t-ml" class="hide"></section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const SN={F:"Fue",I:"Int",O:"Cons",C:"Car"};
+const R={"Ratón melodioso":{m:3,h:9,l:5,b:{C:2}},"Ratón de mercado":{m:3,h:11,l:5,b:{I:2}},"Ratón arlequín":{m:5,h:10,l:4,b:{},n:"+2 en 2 estadísticas a elección: cargalas en Extras."},"Ratón umbrío":{m:5,h:10,l:4,b:{I:3}},"Murciélago":{m:6,h:7,l:5,b:{I:-2},n:"Vuela y ve en la oscuridad; en el aire la movilidad es la mitad."},"Erizo":{m:4,h:9,l:6,b:{O:2},n:"Quien lo golpea cuerpo a cuerpo recibe 2 de daño."},"Nutria":{m:4,h:10,l:6,b:{C:2,F:1}},"Axolote":{m:4,h:10,l:7,b:{I:-2,O:1},n:"Cada 2 turnos se cura 1d4 + mod de Cons."},"Comadreja":{m:6,h:6,l:5,b:{},ac:1}};
+const K={
+"Brujo":{s:"♠",p:"pi",c:"As de Picas",w:"Daga de la Noche · 1d4 · To Hit con Fue",a:"Túnica oscurista",ac:1,L:["I2","C2","","I2","C2"]},
+"Astrólogo":{s:"♠",p:"pi",c:"Ocho de Picas",w:"Bastón Astral · 1d4 psíquico · To Hit con Car · rango 3",a:"Túnica de Estrellas (+1 vida si fallás una TS)",ac:2,L:["I1","C1","C1","I2","C2"]},
+"Invocador":{s:"♠",p:"pi",c:"Rey de Picas",w:"Vara de Conjuración · 1d4 necrótico · To Hit con Int · rango 2",a:"Túnica del Vínculo (sin AC: invocaciones +2 de vida)",ac:0,L:["I1","C1","","I2","C2"]},
+"Nigromante":{s:"♠",p:"pi",c:"Cuatro de Picas",w:"Vara de la sombra · 1d6 · To Hit con Int",a:"+2 AC por cada no muerto en el campo (base 0)",ac:0,L:["I2","O1","","I2","O1"]},
+"Explorador del bosque":{s:"♣",p:"tr",c:"J de Tréboles",w:"Lanza Rústica · 1d6 perforante · To Hit con Int · alcance 3",a:"Pechera del bosque",ac:3,L:["O1","I1","O1","O2","I2"]},
+"Acróbata":{s:"♣",p:"tr",c:"Nueve de Tréboles",w:"Cuchillas Gemelas · 1d6 (+1d4 con AB) · To Hit +1 cada 2 de MOV",a:"Atuendo de Pavoreal (+1 MOV)",ac:2,mv:1,L:["F1","C1","","F2","C2"]},
+"Clérigo del arte":{s:"♥",p:"co",c:"Q de Corazones",w:"Bastón de Inspiración · 1d2 + Car mágico · To Hit con Car · rango 2",a:"Vestido amoroso (evita críticos)",ac:0,L:["C1","O1","","C2","O2"]},
+"Bardo":{s:"♥",p:"co",c:"Rey de Corazones",w:"Laúd de Resonancia · 1d6 sónico · To Hit con Car · rango 3",a:"Chaleco de Escenario (inmune a dormir e hipnosis)",ac:0,L:["C1","I1","","C2","I2"]},
+"Trotamundos del corazón":{s:"♥",p:"co",c:"7 de Corazones",w:"Lazo del camino · 1d2 daño o 1d6 curación (alternando) · To Hit con Car",a:"Hombreras de piel (+1 AC si dañás, +2 si curás, +3 ambas, ese turno)",ac:0,L:["C2","O1","","C2","O1"]},
+"Sombra sagrada":{s:"♦",p:"di",c:"Q de Diamantes",w:"Pistola de Monedas · 1d4 (+1d2 por bala, hasta 4) · To Hit con Int · rango 3",a:"Peluca de negocios (+1 Car en ventas)",ac:2,L:["F1","C1","","F2","C2"]},
+"Artificiero":{s:"♦",p:"di",c:"Diez de Diamantes",w:"Guantelete de Ingeniería · 1d6 melee · To Hit con Int",a:"Chaleco de Mecanismo Defensivo (reduce 1 de daño, 1 vez por descanso largo)",ac:3,L:["I1","O1","","I2","O2"]},
+"Cocinero":{s:"♦",p:"di",c:"Rey de Diamantes",w:"Cuchillo de Chef · 1d6 fuego · To Hit con Cons",a:"Delantal de Cocción Rápida",ac:2,L:["O1","F1","","O2","F2"]}};
+const SK=[["Atléticas","F"],["Arcanas","I"],["Insight","I"],["Resistencia","F"],["Juego de manos","I"],["Percepción","O"],["Performance","C"],["Engaño","C"],["Persuasión","C"]];
+let S={chars:[],sel:null,fight:[],turn:0,round:1,tab:"pj"};
+try{Object.assign(S,JSON.parse(localStorage.getItem("syd")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("syd",JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sg=n=>n>0?"+"+n:""+n;
+const cur=()=>S.chars.find(c=>c.id==S.sel);
+const d=n=>1+Math.floor(Math.random()*n);
+
+function calc(c){const r=R[c.race],k=K[c.cls],cap=(c.cls=="Bardo"&&c.lvl>=3)?11:10,st={},m={};
+ for(const q in SN){let v=c.base[q]+(r.b[q]||0)+(+c.x[q]||0);
+  for(let i=0;i<c.lvl&&i<5;i++){const t=k.L[i];if(t&&t[0]==q)v+=+t.slice(1)}
+  if(cap==11)v++;
+  st[q]=Math.max(0,Math.min(cap,v));m[q]=st[q]-5}
+ return{st,m,cap,hp:r.h+r.l*(c.lvl-1)+m.O+(+c.hpAdj||0),ac:10+m.F+k.ac+(r.ac||0)+(+c.acAdj||0),mov:r.m+(k.mv||0)}}
+
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",6000)}
+function roll(label,n,f,mod,adv){let a=[],tot,nat="";
+ if(adv&&f==20&&n==1){a=[d(20),d(20)];tot=adv>0?Math.max(...a):Math.min(...a)}
+ else{for(let i=0;i<n;i++)a.push(d(f));tot=a.reduce((x,y)=>x+y,0)}
+ const nv=(f==20&&n==1)?(adv>0?Math.max(...a):adv<0?Math.min(...a):a[0]):0;
+ if(nv==20)nat=" ¡Crítico! (daño: dado + máximo posible)";if(nv==1)nat=" Pifia";
+ const txt=`${label} ${n}d${f}${mod?sg(mod):""}${adv?(adv>0?" con ventaja":" con desventaja"):""}: [${a.join(", ")}] = ${tot+mod}${nat}`;
+ S.log=[txt,...(S.log||[]).slice(0,29)];save();toast(txt);if(S.tab=="di")dice();return tot+mod}
+
+function tabs(){const T=[["pj","Personajes"],["fi","Combate"],["ma","Mapa"],["di","Dados"],["bd","Backdoors"],["ml","Maldiciones"]];
+ $("#nav").innerHTML=T.map(([k,n])=>`<button class="${S.tab==k?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
+ T.forEach(([k])=>$("#t-"+k).classList.toggle("hide",S.tab!=k))}
+function go(k){S.tab=k;if(k!="bd"){document.body.removeAttribute("data-p");MG.g=0;musicOff()}bgOn();save();tabs();render()}
+function render(){if(S.tab=="pj"){list();sheet()}else if(S.tab=="fi")fight();else if(S.tab=="ma")mapUI();else if(S.tab=="bd")bd();else if(S.tab=="ml")lore("ml");else dice()}
+
+function newC(){const c={id:Date.now(),name:"Nuevo personaje",race:"Ratón melodioso",cls:"Brujo",lvl:1,base:{F:5,I:5,O:5,C:5},x:{F:0,I:0,O:0,C:0},hpAdj:0,acAdj:0,pool:""};S.chars.push(c);S.sel=c.id;save();render()}
+function delC(){if(!confirm_ok)return;S.chars=S.chars.filter(c=>c.id!=S.sel);S.sel=null;confirm_ok=false;save();render()}
+let confirm_ok=false;
+function askDel(){const b=$("#del");if(!confirm_ok){confirm_ok=true;b.textContent="Tocá otra vez para borrar";setTimeout(()=>{confirm_ok=false;if(b)b.textContent="Borrar personaje"},3000)}else delC()}
+function up(k,v){const c=cur();c[k]=(k=="name"||k=="race"||k=="cls")?v:+v;save();sheet();list()}
+function upb(q,v){cur().base[q]=Math.max(0,Math.min(10,+v||0));save();sheet()}
+function upx(q,v){cur().x[q]=+v||0;save();sheet()}
+function list(){$("#list").innerHTML=S.chars.map(c=>{const k=K[c.cls];return`<button class="${c.id==S.sel?"on":""}" onclick="S.sel=${c.id};save();render()"><span class="s-${k.p}">${k.s}</span> ${esc(c.name)} <span class="mut">· ${c.cls} ${c.lvl}</span></button>`}).join("")||'<p class="mut">Todavía no hay personajes.</p>'}
+function sheet(){const c=cur(),el=$("#sheet");
+ if(!c){el.innerHTML='<div class="card"><p>Creá un personaje o elegí uno de la lista para ver su hoja.</p></div>';return}
+ const x=calc(c),k=K[c.cls],r=R[c.race],w=[];
+ if(x.st.F<=3)w.push("Fue 3 o menos: no podés mantenerte a flote al nadar.");
+ if(x.st.I<=3)w.push("Int 3 o menos: solo hablás tu lengua y no podés escribir.");
+ if(x.st.O<=3)w.push("Cons 3 o menos: no podés resistir venenos.");
+ if(x.st.C<=3)w.push("Car 3 o menos: los comerciantes te cobran de más y te dan menos información.");
+ const opt=(o,v)=>Object.keys(o).map(n=>`<option ${n==v?"selected":""}>${n}</option>`).join("");
+ el.innerHTML=`<div class="card"><div class="row"><input value="${esc(c.name)}" onchange="up('name',this.value)" aria-label="Nombre" style="flex:1;min-width:160px;font-weight:700">
+ <select onchange="up('race',this.value)" aria-label="Raza">${opt(R,c.race)}</select>
+ <select onchange="up('cls',this.value)" aria-label="Clase">${opt(K,c.cls)}</select>
+ ${lvBox(c)}</div>
+ <p class="mut"><span class="s-${k.p}">${k.s}</span> ${k.c}${r.n?" · "+r.n:""}</p></div>
+ <div class="card st"><div><span class="mut">HP máx.</span><div class="big">${x.hp}</div></div><div><span class="mut">AC</span><div class="big">${x.ac}</div></div><div><span class="mut">Movilidad</span><div class="big">${x.mov}</div></div></div>
+ <div class="card"><h2>Estadísticas</h2>${dicePanel(c)}
+ <div class="st">${Object.keys(SN).map(q=>`<div><b>${SN[q]}</b><div class="big">${x.st[q]}</div><span class="mut">mod ${sg(x.m[q])}</span><br>
+ <span class="mut">Dado ${c.base[q]}</span><br>
+ <label class="mut">Extra <input type="number" value="${c.x[q]||0}" onchange="upx('${q}',this.value)"></label></div>`).join("")}</div>
+ <p class="mut">Final = dado + raza + clase por nivel + extra (tope ${x.cap}). Usá Extra para dotes, nivel 3 y bonos elegidos.</p>
+ ${w.map(t=>`<p class="warn">⚠ ${t}</p>`).join("")}
+ <div class="row"><label>Ajuste HP <input type="number" value="${c.hpAdj||0}" onchange="up('hpAdj',this.value)"></label><label>Ajuste AC <input type="number" value="${c.acAdj||0}" onchange="up('acAdj',this.value)"></label></div></div>
+ <div class="card"><h2>Equipo</h2><p><b>Arma:</b> ${k.w}</p><p><b>Armadura:</b> ${k.a}${k.ac?" (+"+k.ac+" AC)":""}</p></div>
+ ${lvlCard(c)}${myAb(c)}${acts(c,x)}<div class="card"><h2>Tiradas secundarias</h2><div class="sk">${SK.map(([n,q])=>`<button onclick="roll('${n}',1,20,${x.m[q]},ADV)"><span>${n} (${SN[q]})</span><b>${sg(x.m[q])}</b></button>`).join("")}</div></div>
+ <div class="row"><button class="pri" ${c.done?"":"disabled"} onclick="addF(${c.id})">Enviar al combate</button><button id="del" onclick="askDel()">Borrar personaje</button></div>`}
+
+function addF(id){const c=S.chars.find(z=>z.id==id),x=calc(c);S.fight.push({n:c.name,hp:x.hp,m:x.hp,ac:x.ac,i:0,t:"",pj:1});save();go("fi")}
+function addE(){const n=$("#en").value||"Enemigo",h=+$("#eh").value||10,a=+$("#ea").value||10;S.fight.push({n,hp:h,m:h,ac:a,i:0,t:""});save();fight()}
+function ini(){S.fight.forEach(f=>f.i=d(20));srt()}
+function srt(){const a=S.fight[S.turn];S.fight.sort((p,q)=>q.i-p.i);S.turn=Math.max(0,S.fight.indexOf(a));save();fight()}
+function nxt(){if(!S.fight.length)return;S.turn++;if(S.turn>=S.fight.length){S.turn=0;S.round++}save();fight()}
+function hp(i,v){const f=S.fight[i];f.hp=Math.max(0,Math.min(f.m,f.hp+v));save();fight()}
+function fset(i,k,v){S.fight[i][k]=k=="t"?v:+v;save();if(k=="i")srt()}
+function rm(i){S.fight.splice(i,1);if(S.turn>=S.fight.length)S.turn=0;save();fight()}
+function clr(){S.fight=[];S.turn=0;S.round=1;save();fight()}
+function fight(){const sel=S.chars.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+ $("#t-fi").innerHTML=`<div class="card"><h2>Combate · ronda ${S.round}</h2><div class="row"><button class="pri" onclick="nxt()">Siguiente turno</button><button onclick="ini()">Tirar iniciativas (d20)</button><button onclick="srt()">Ordenar</button><button onclick="S.round=1;S.turn=0;save();fight()">Reiniciar rondas</button><button onclick="clr()">Vaciar</button></div></div>
+ <div class="card"><div class="row"><b>Enemigo</b><input id="en" placeholder="Nombre" style="width:140px"><label>HP <input id="eh" type="number" value="10"></label><label>AC <input id="ea" type="number" value="10"></label><button onclick="addE()">Añadir</button></div>
+ ${S.chars.length?`<div class="row" style="margin-top:8px"><b>Personaje</b><select id="ps">${sel}</select><button onclick="addF($('#ps').value)">Añadir</button></div>`:""}</div>
+ ${dmgPanel()}${S.fight.map((f,i)=>`<div class="f ${i==S.turn?"t":""}"><label class="mut">Ini <input type="number" value="${f.i}" onchange="fset(${i},'i',this.value)"></label><span class="n">${f.pj?"♥ ":"☠ "}${esc(f.n)}</span><span class="mut">AC ${f.ac}</span>
+ <button onclick="hp(${i},-1)" aria-label="Quitar 1 HP">−1</button><button onclick="hp(${i},-5)">−5</button><span class="hp" style="color:${f.hp==0?"var(--co)":"inherit"}">${f.hp}/${f.m}</span><button onclick="hp(${i},1)">+1</button><button onclick="hp(${i},5)">+5</button>
+ <input value="${esc(f.t)}" placeholder="Estados / notas" onchange="fset(${i},'t',this.value)" style="flex:1;min-width:140px"><button onclick="rm(${i})" aria-label="Quitar">✕</button></div>`).join("")||'<p class="mut">Añadí enemigos o enviá personajes desde su hoja para empezar.</p>'}`}
+
+function dice(){const l=(S.log||[]).map(t=>`<p>${esc(t)}</p>`).join("")||'<p class="mut">Tus tiradas aparecen acá.</p>';
+ $("#t-di").innerHTML=`<div class="card"><h2>Dados</h2><div class="row" style="margin-bottom:10px"><label>Cantidad <input id="dn" type="number" min="1" max="20" value="${S.dn||1}"></label><label>Modificador <input id="dm" type="number" value="${S.dm||0}"></label>
+ <select id="da" aria-label="Ventaja"><option value="0">Normal</option><option value="1">Ventaja</option><option value="-1">Desventaja</option></select></div>
+ <div class="dice">${[4,6,8,10,12,20,100].map(f=>`<button onclick="rd(${f})">d${f}</button>`).join("")}</div></div><div class="card log"><h2>Historial</h2>${l}</div>`;}
+function rd(f){const n=Math.max(1,Math.min(20,+$("#dn").value||1)),m=+$("#dm").value||0;S.dn=n;S.dm=m;roll("Tirada",n,f,m,+$("#da").value)}
+/* ---- ACCIONES ---- */
+let ADV=0;
+const W={
+"Brujo":[["Daga de la Noche","F","1d4"],["Daga lanzada (AA+AB)","I","1d8"]],
+"Astrólogo":[["Bastón Astral","C","1d4"]],
+"Invocador":[["Vara de Conjuración","I","1d4"]],
+"Nigromante":[["Vara de la sombra","I","1d6"]],
+"Explorador del bosque":[["Lanza Rústica","I","1d6"]],
+"Acróbata":[["Cuchillas Gemelas","M","1d6"],["Segundo ataque (AB)","M","1d4"]],
+"Clérigo del arte":[["Bastón de Inspiración","C","1d2+C"]],
+"Bardo":[["Laúd de Resonancia","C","1d6"]],
+"Trotamundos del corazón":[["Lazo: dañar","C","1d2"],["Lazo: curar",null,"1d6"]],
+"Sombra sagrada":[["Pistola de Monedas","I","1d4"],["Extra por bala (máx. 4)",null,"1d2"]],
+"Artificiero":[["Guantelete de Ingeniería","I","1d6"]],
+"Cocinero":[["Cuchillo de Chef","O","1d6"]]};
+const H={
+"Brujo":[[1,"Susurro Petulante","1d4+C","Cura o daña"],[1,"Toque de la Muerte","1d6+I","Necrótico, robás esa vida"]],
+"Astrólogo":[[1,"Estrella Fugaz","1d4","Daño astral"],[5,"Reflejo del Cosmos","1d6","Psíquico, reacción"]],
+"Invocador":[[1,"Espectro Menor","1d4","Ataque del espectro"],[2,"Llamado del Vacío","1d6","Necrótico, área de 2"],[5,"Bestia Astral","1d6","Ataque del zorro"]],
+"Nigromante":[[1,"Toque Marchito","1d4+I","Daño mágico"],[1,"Invocar Esqueleto","1d4+1","Ataque del esqueleto"],[2,"Corrupción Persistente","1d4","Al inicio del turno enemigo"],[4,"Aliento Fúnebre","1d6+I","Cono de 3 casillas"],[5,"Condena Final","1d8+I","Si tiene menos de la mitad de vida"]],
+"Explorador del bosque":[[1,"Raíces Captoras","1d6","Inmoviliza 2 turnos"],[4,"Latido del Bosque","1d8+O","Curación"],[5,"Espinas Reflectoras","1d4","Perforante, reacción"]],
+"Acróbata":[[1,"Salto Relámpago (patada)","1d4","Aturde 1 turno"],[2,"Golpe Giro","1d10","1 casilla alrededor"],[4,"Ataque Relámpago","2d6","Ignora AC"],[5,"Defensa Fluida","1d6","Reacción"]],
+"Clérigo del arte":[[2,"Himno Celestial","1d8+C","Curación, rango 4"]],
+"Bardo":[[1,"Inspiración bardita","1d4","Al hacer música"],[1,"Cadencia Curativa","1d4+C","Curación"],[2,"Acorde Resonante","1d8","Sónico"],[4,"Aria Motivadora","1d12+C","HP temporales"]],
+"Trotamundos del corazón":[[2,"Consejo Optimista","1d4+C","Curación"],[5,"El Camino Continúa","1d6","HP al revivir"]],
+"Sombra sagrada":[[2,"Pacto de Poder","2d6","Daño extra en un ataque"]],
+"Artificiero":[[1,"Torreta Móvil","1d4","Por turno"],[1,"Carga Potenciada","1d8","Fuego o eléctrico extra"],[4,"Granada Energética","3d6","Área de 2"],[5,"Dictador a la base","3d8","Área de 3x5"]],
+"Cocinero":[[1,"Ración Energética","1d6","Curación"],[1,"Sartén Candente","1d8","Fuego, más el arma"],[2,"Receta Explosiva","1d6","Fuego, área de 2"],[4,"Banquete de Combate","1d8","Curación a aliados"],[5,"Brasero Mágico","1d2+F","Fuego extra a aliados"],[5,"Gran Asado","2d6","Fuego, área 3x4"]]};
+const fm=f=>f.replace(/\+([FIOC])$/,(a,b)=>"+"+SN[b]);
+function say(t){S.log=[t,...(S.log||[]).slice(0,29)];save();toast(t)}
+function dr(f,x,crit){const m=/^(\d+)d(\d+)(?:\+([FIOC]|\d+))?$/.exec(f),n=+m[1],s=+m[2],a=[];for(let i=0;i<n;i++)a.push(d(s));
+ const b=m[3]?(isNaN(m[3])?x.m[m[3]]:+m[3]):0,cr=crit?n*s:0,t=Math.max(0,a.reduce((p,q)=>p+q,0)+b+cr);
+ return`[${a.join(", ")}]${b?sg(b):""}${cr?" +"+cr+" (crítico)":""} = ${t}`}
+let CR={};
+function hit(i){const c=cur(),x=calc(c),w=W[c.cls][i],hm=w[1]=="M"?Math.floor(x.mov/2):x.m[w[1]],a=[d(20)];if(ADV)a.push(d(20));
+ const n=ADV>0?Math.max(...a):ADV<0?Math.min(...a):a[0];CR[c.id+"_"+i]=n==20;
+ say(`${w[0]} · To Hit: [${a.join(", ")}]${hm<0?hm:"+"+hm} = ${n+hm}${n==20?" ¡CRÍTICO! Ahora tirá el daño":n==1?" (pifia)":""}${ADV?(ADV>0?" con ventaja":" con desventaja"):""}`);sheet()}
+function dano(i){const c=cur(),x=calc(c),w=W[c.cls][i],k=c.id+"_"+i,cr=!!CR[k];CR[k]=false;
+ say(`${w[0]} · Daño ${fm(w[2])}: ${dr(w[2],x,cr)}`);sheet()}
+function hab(i){const c=cur(),x=calc(c),a=AB[c.cls][i];say(`${a[0]}: ${fm(a[2])} ${dr(a[2],x,0)}`)}
+function acts(c,x){const A=W[c.cls],B=[];
+ return`<div class="card"><h2>Acciones</h2><div class="row" style="margin-bottom:10px"><label>Tirada <select onchange="ADV=+this.value"><option value="0">Normal</option><option value="1" ${ADV>0?"selected":""}>Con ventaja</option><option value="-1" ${ADV<0?"selected":""}>Con desventaja</option></select></label><span class="mut">Un 20 natural suma el daño máximo del dado.</span></div>
+ <p class="mut">Arma</p><div>${A.map((w,i)=>{const k=CR[c.id+"_"+i];return`<div class="f"><span class="n">${w[0]}</span>${w[1]?`<button onclick="hit(${i})">To Hit ${(v=>v<0?v:"+"+v)(w[1]=="M"?Math.floor(x.mov/2):x.m[w[1]])}</button>`:""}<button class="${k?"pri":""}" onclick="dano(${i})">Daño ${fm(w[2])}${k?" (crítico)":""}</button></div>`}).join("")}</div>
+ ${B.length?`<p class="mut">Habilidades</p><div class="sk">${B.map(([h,i])=>`<button onclick="hab(${i})"><span>${h[1]}<br><small class="mut">${h[3]}</small></span><b>${fm(h[2])}</b></button>`).join("")}</div>`:""}
+ <p class="mut">Tirada de salvación</p><div class="sk">${Object.keys(SN).map(q=>`<button onclick="roll('TS ${SN[q]}',1,20,${x.m[q]},ADV)"><span>TS de ${SN[q]}</span><b>${sg(x.m[q])}</b></button>`).join("")}</div></div>`}
+/* ---- DAÑO DEL DM ---- */
+function par(s){let t=0;const a=[],p=s.replace(/\s/g,"").match(/[+-]?[^+-]+/g);if(!p)return null;
+ for(const q of p){const g=/^([+-]?)(\d*)d(\d+)$/.exec(q);
+  if(g){const n=+g[2]||1;let r=0;for(let i=0;i<n;i++)r+=d(+g[3]);a.push((g[1]||(a.length?"+":""))+n+"d"+g[3]+"["+r+"]");t+=(g[1]=="-"?-1:1)*r}
+  else if(/^[+-]?\d+$/.test(q)){t+=+q;a.push(/^[+-]/.test(q)?q:(a.length?"+":"")+q)}else return null}
+ return{t,txt:a.join("")}}
+function dmg(sn){const v=$("#tg").value,e=$("#dv").value;S.tg=v;S.dv=e;const r=par(e);
+ if(!r){toast("Escribí un número o dados, por ejemplo 5 o 2d6+3");return}
+ const T=v=="pj"?S.fight.filter(f=>f.pj):[S.fight[+v]].filter(Boolean);if(!T.length){toast("No hay objetivo");return}
+ const n=Math.max(0,r.t),o=T.map(f=>{const h=f.hp;f.hp=Math.max(0,Math.min(f.m,h-sn*n));return`${f.n} ${h}→${f.hp}/${f.m}${f.hp==0&&h>0?" ¡cae!":""}`});
+ say(`${sn>0?"Daño":"Curación"} ${n} (${r.txt}): ${o.join(" · ")}`);save();fight()}
+function dmgPanel(){if(!S.fight.length)return"";const cu=S.fight[S.turn];
+ return`<div class="card"><h2>Daño y curación</h2><p class="mut">Turno de <b>${esc(cu?cu.n:"")}</b>. Elegí a quién le pega o cura y el monto: un número (5) o dados (2d6+3).</p>
+ <div class="row"><select id="tg" aria-label="Objetivo"><option value="pj" ${S.tg=="pj"?"selected":""}>Todos los personajes</option>${S.fight.map((f,i)=>`<option value="${i}" ${S.tg==String(i)?"selected":""}>${esc(f.n)} (${f.hp}/${f.m})</option>`).join("")}</select>
+ <input id="dv" value="${esc(S.dv||"")}" placeholder="5 o 2d6+3" style="width:130px" aria-label="Monto"><button class="pri" onclick="dmg(1)">Dañar</button><button onclick="dmg(-1)">Curar</button></div></div>`}
+/* ---- BACKDOORS Y MALDICIONES ---- */
+const BD=[["Bar de Tipsy","Un bar estilo pulpería en el que hay 3 clientes. Podés comprarle una bebida a cada uno."],
+["Tienda de recuerdos","Una tienda donde podés comprar objetos y mejoras."],
+["Cementerio de Elenoar","Maldiciones a cambio de objetos, oro u otras cosas."],
+["Posada Colitas","Posada y discoteca. Podés dormir o arruinarte más."],
+["Barco del pirata Doble Parche de Ojos","Podés comprar uno de 3 tipos de cofres que traen cosas aleatorias."],
+["Carnaval de las Curiosidades","Entrás a un carnaval de minijuegos y cosas para comprar, para conseguir objetos raros."]];
+const ML=[["Maldición del criador","Tenés un acompañante de 10 de vida. Si muere, todos los jugadores reciben 1d10 de daño."],
+["Maldición del titiritero","El jefe tiene un acompañante más débil que él."],
+["Maldición del ahogado","Tenés un máximo de 5 rondas para matar al jefe."],
+["Maldición de la tortuga","Fallar cualquier tirada te stunea un turno."],
+["Maldición del Alzheimer","No podés usar habilidades más de una vez en la pelea."],
+["Maldición del azucarado","El jefe puede llegar a atacar una segunda vez."],
+["Maldición fantasmal","Las armas base no le hacen nada al jefe."]];
+function lore(t){const b=t=="bd",L=b?BD:ML;
+ $("#t-"+t).innerHTML=`<div class="card"><h2>${b?"Backdoors":"Maldiciones"}</h2><p class="mut" style="margin:0">${b?"Las 6 puertas que podés encontrar y lo que hace cada una.":"Las maldiciones que el DM puede aplicar a un combate y lo que hace cada una."}</p></div><div class="lg">`+L.map((x,i)=>`<div class="card"><h2>${b?"Puerta "+(i+1)+" · ":""}${x[0]}</h2><p style="margin:0">${x[1]}</p></div>`).join("")+"</div>"}
+/* ---- HABILIDADES POR NIVEL ---- */
+const LV=[1,1,2,2,4,4,5,5];
+const AB={
+"Brujo":[["Susurro Petulante","Susurrás un insulto o halago a 6 casillas: cura o daña 1d4+Car. 3 usos por descanso largo.","1d4+C"],["Toque de la Muerte","1 vez por combate, al golpear sumás 1d6+Int necrótico y robás esa vida.","1d6+I"],["Murmullos del Más Allá","Susurro telepático a 6 casillas: si falla TS de Int (10+Int) no habla 1 turno. 3 usos."],["Condena Inminente","1 vez por combate marcás un objetivo 2 turnos: TS de Car (12+Car) o recibe Int+2 de daño."],["Pacto del Entendimiento","Un enemigo te percibe como una frase de 7 palabras hasta notar la incongruencia. 2 usos."],["Velo de Sombras","1 vez por combate, semitransparente 2 turnos: atravesás paredes y luego volvés al origen."],["Espejismo Mortal","Ilusión de muerte a 5 casillas: 1+Int o Car de daño psíquico, y más si falla TS de Int."],["Cosecha Nocturna","1 vez por combate, si causás daño necrótico robás el doble en vida; el sobrante es vida falsa."]],
+"Astrólogo":[["Estrella Fugaz","Ráfaga astral de 1d4 en un rango de 4x1 casillas. 3 usos.","1d4"],["Predicción del Futuro","1 vez por combate das +3 o -3 a la próxima tirada de ataque o salvación de alguien."],["Signo de la Fortuna","+1 a la próxima tirada de aliados a 2 casillas (no a vos). 2 usos."],["Destino Ineludible","1 vez por combate marcás un enemigo 2 turnos: al atacar, TS de Car (12+Int) o se distrae."],["Luna Cambiante","Cambiás la posición de un aliado con la de un enemigo. 3 usos."],["Eclipse del Alma","1 vez por combate, un enemigo no puede usar habilidades 2 turnos."],["Reflejo del Cosmos","Reacción: si un enemigo falla un ataque contra vos, le devolvés 1d6 psíquico. 3 usos.","1d6"],["Voluntad Celestial","1 vez por combate controlás a un enemigo y lo movés donde quieras, salvo TS de Int (12+Int)."]],
+"Invocador":[["Invocar Espectro Menor","Espíritu con 8 de vida y 1d4 de daño por 2 turnos. 3 usos.","1d4"],["Ritual de Sellado","1 vez por combate, un enemigo a 5 casillas no se mueve 2 turnos salvo TS de Int (12+Int)."],["Familiar Elemental","Elemental pequeño 2 turnos: +1 en tiradas a un aliado. 3 usos."],["Llamado del Vacío","1 vez por combate, una sombra ataca en 2 casillas con 1d6 necrótico.","1d6"],["Manto Espiritual","Una invocación gana +1 AC y +2 de vida por 3 turnos. 2 usos."],["Manifestación Mayor","1 vez por combate, una invocación suma +1d6 de daño y +2 turnos."],["Bestia Astral","Zorro espiritual de 20 de vida, ataque 1d6 a 4 casillas, 3 turnos. 3 usos.","1d6"],["Gran Invocación","1 vez por combate, guardián etéreo: 12 de vida falsa, +2 de daño y 1d6 de regeneración por 4 turnos."]],
+"Nigromante":[["Toque Marchito","Ataque mágico corto: 1d4+Int y el próximo ataque enemigo hace -1. 3 usos por combate.","1d4+I"],["Invocar Esqueleto","1 vez por combate, esqueleto de 5 HP que ataca con 1d4+1 durante 3 turnos.","1d4+1"],["Corrupción Persistente","Marcás a un enemigo: 1d4 de daño al inicio de su turno, 3 turnos. 2 usos.","1d4"],["Sacrificio del Alma","1 vez por combate te hacés 2 de daño: el enemigo pierde su acción principal si falla TS de Int (CD 12)."],["Aliento Fúnebre","Nube en cono de 3: 1d6+Int y -1 MOV si fallan TS de Int. 3 usos.","1d6+I"],["Exhumar Legado","1 vez por combate levantás hasta 2 esqueletos (6 HP, 1d4+2) por 3 turnos."],["Condena Final","Contra un enemigo bajo la mitad de vida: 1d8+Int y desventaja 1 turno. 2 usos.","1d8+I"],["Caminar entre los Caídos","1 vez por combate, 2 turnos intangible: +2 AC y dos habilidades por turno."]],
+"Explorador del bosque":[["Corte de Savia","Tajo vegetal con efecto extra según tu forma de insecto. 3 usos."],["Raíces Captoras","1 vez por combate, raíces: 1d6 y MOV 0 por 2 turnos (TS de Fue 12+mod).","1d6"],["Instinto Natural","+2 a Percepción y detectás ocultos 1 turno. 3 usos."],["Piel de Corteza","1 vez por combate, +2 AC por 3 turnos."],["Viento Amigo","+2 de movilidad para vos y un aliado. 3 usos."],["Latido del Bosque","1 vez por combate, en terreno natural te curás 1d8+Cons.","1d8+O"],["Espinas Reflectoras","Reacción: el atacante sufre 1d4 perforante, aunque falle. 3 usos.","1d4"],["Furia Natural","Frenesí de 5 turnos: atacás 2 veces por turno; al final solo te movés 1 turno."]],
+"Acróbata":[["Danza de Golpes","Dos ataques en el turno; el segundo hace 1d4 +1 por cada 2 de MOV. 3 usos."],["Salto Relámpago","1 vez por combate, +3 casillas y patada giratoria: 1d4 y aturde 1 turno.","1d4"],["Equilibrio Impecable","Reacción: repetís una TS de Fuerza fallida. 3 usos."],["Golpe Giro","1 vez por combate, ataque en área de 1 casilla: 1d10 a todos los cercanos.","1d10"],["Evasión Perfecta","Reacción: te movés 1 casilla antes del golpe y reducís 2 el daño. 3 usos."],["Ataque Relámpago","1 vez por combate, ignorás el AC y causás 2d6.","2d6"],["Defensa Fluida","Reacción: si un enemigo falla contra vos, le hacés 1d6. 3 usos.","1d6"],["Combo Maestro","1 vez por combate, 3 ataques seguidos con daño igual a tu MOV −2."]],
+"Clérigo del arte":[["Canción Vigorizante","Reacción: +1 a la próxima tirada de un aliado. 5 usos."],["Bendición de la Voz","1 vez por combate, un aliado tira con ventaja su siguiente ataque o habilidad."],["Vibración Calmante","Anulás las desventajas temporales de un aliado. 3 usos."],["Himno Celestial","1 vez por combate, un aliado recupera 1d8+Car HP (rango 4).","1d8+C"],["Inspiración Fugaz","Un aliado repite una tirada fallida. 2 usos."],["Coro de la Fe","1 vez por combate, aliados a 3 casillas ganan 1d6 HP temporales."],["Pulso Rítmico","Sincronizás con un aliado: +4 a sus tiradas y −2 a las tuyas. 3 usos."],["Área de la Salvación","1 vez cada 5 días revivís a un aliado con la mitad de HP y ventaja en 3 tiradas."]],
+"Bardo":[["Cadencia Curativa","Curás 1d4+Car a un aliado a 2 casillas (+2 si está bajo 50%). 3 usos.","1d4+C"],["Melodía Hipnótica","1 vez por combate, TS de Car (12+Car) o aturdido 2 turnos (1 turno a los cercanos)."],["Verso Ilusorio","Ilusión visual o auditiva en 2 casillas por 3 turnos. 3 usos."],["Acorde Resonante","1 vez por combate, 1d8 sónico y desventaja en su siguiente ataque si falla TS de Cons.","1d8"],["Eco Musical","Reacción: un aliado repite un ataque o habilidad fallida con +1. 3 usos."],["Aria Motivadora","1 vez por combate, 1d12+Car HP temporales a aliados a 2 casillas.","1d12+C"],["Sinfonía de Guerra","Un aliado a 4 casillas hace un ataque extra con +4 de daño. 3 usos."],["Serenata Final","1 vez por combate, aliados a 3 casillas: +4 AC y +2 en ataque y daño por 2 turnos."]],
+"Trotamundos del corazón":[["Consejo Oportuno","Reacción: +1 a la tirada de un aliado o lo dejás moverse 1 casilla. 3 usos."],["Táctica de Viajero","1 vez por combate, 2 aliados se mueven 2 casillas gratis y ganan +1 AC."],["Consejo Optimista","Curás 1d4+Car y el aliado gana ventaja en su próxima tirada no ofensiva. 2 usos.","1d4+C"],["Táctica de Viajero (esperanza)","1 vez por combate, hasta 3 puntos de esperanza para repetir tiradas fallidas."],["Caminos entre Amigos","Movés a un aliado hasta 2 casillas y ambos ganan +1 en la siguiente tirada. 3 usos."],["Leyenda Viva","1 vez por combate, aliados a 5 casillas: +1 a tiradas no ofensivas e inmunidad a miedo, hipnosis, sueño y confusión."],["Siempre Listo","Reacción: un aliado actúa antes de caer a 0 HP o de fallar. 2 usos."],["El Camino Continúa","1 vez por combate, revivís a un aliado con 1d6 HP y alguien actúa de inmediato.","1d6"]],
+"Sombra sagrada":[["Golpe Preciso","+1 al daño de un ataque propio. 5 usos."],["Carga Dorada","1 vez por combate, +2 casillas antes de atacar y +1 AC el resto de la pelea."],["Negociación Rápida","Ventaja en una tirada de Persuasión o Engaño. 3 usos."],["Pacto de Poder","1 vez por combate, 2d6 de daño extra en un ataque.","2d6"],["Finta Maestra","Un enemigo tiene desventaja en su próxima tirada. 3 usos."],["Embestida Calculada","1 vez por combate, empujás 4 bloques; si choca con una pared, aturdido 2 turnos."],["Dominio Táctico","Cambiás de posición sin ataques de oportunidad. 2 usos."],["Orden de Ejecución","1 vez por combate, un ataque tuyo o de un aliado ignora resistencias y AC, con un +1."]],
+"Artificiero":[["Torreta Móvil","Torreta de 5 de vida que ataca a 2 casillas con 1d4 por turno, 3 turnos. 2 usos.","1d4"],["Carga Potenciada","1 vez por combate, un ataque tuyo o de un aliado suma +1d8 de fuego o eléctrico.","1d8"],["Autómata Asistente","Autómata que da +1 a la próxima tirada de un aliado, 2 turnos. 3 usos."],["Armadura de Campo","1 vez por combate, barrera de +3 AC a un aliado por 2 turnos."],["Red de Engranajes","Trampas en área de 4x1: mitad de velocidad y stun al terminar su turno. 3 usos."],["Granada Energética","1 vez por combate, explosión en 2 casillas: 3d6.","3d6"],["Girodefensa","Reacción: reducís 1d8 el daño recibido y se lo devolvés. 3 usos."],["Dictador a la base","1 vez por combate, cohetes en 3x5: 3d8, −2 MOV y −4 AC por el resto de la pelea.","3d8"]],
+"Cocinero":[["Ración Energética","Un aliado recupera 1d6 HP al comer tu bocadillo (usa su AB). 3 usos.","1d6"],["Sartén Candente","1 vez por combate, golpe cuerpo a cuerpo: 1d8 de fuego + daño del arma.","1d8"],["Tentempié Reforzado","Un aliado gana +1 AC por 2 turnos. 3 usos."],["Receta Explosiva","1 vez por combate, olla en 2 casillas: 1d6 de fuego y mitad de MOV 2 turnos.","1d6"],["Plato Revitalizante","Un aliado gana 2+Cons HP temporales y puede repetir una TS. 3 usos."],["Banquete de Combate","1 vez por combate, aliados a 3 casillas recuperan 1d8 HP.","1d8"],["Brasero Mágico","Hoguera 2 turnos: +1d2+mod de Fue de fuego a ataques aliados cercanos. 3 usos.","1d2+F"],["Gran Asado","1 vez por combate, llamarada en 3x4: 2d6 de fuego y +1d8 HP temporales a aliados.","2d6"]]};
+const picked=c=>{const o=[];(AB[c.cls]||[]).forEach((a,i)=>{if(LV[i]<=c.lvl&&(c.pk||{})[LV[i]]==(i%2?"s":"w"))o.push(i)});return o};
+function pickA(l,t){const c=cur();c.pk=c.pk||{};if(l<c.lvl&&c.pk[l])return;c.pk[l]=c.pk[l]==t?"":t;save();sheet()}
+function lvlCard(c){let h='<div class="card"><h2>Habilidades por nivel</h2><p class="mut">En cada nivel elegís una: la débil o la fuerte. Al subir de nivel, las elecciones anteriores quedan fijas.</p>';
+ for(const l of [1,2,4,5]){if(l>c.lvl)continue;const i0=LV.indexOf(l),sel=(c.pk||{})[l];
+  h+=`<p style="margin:8px 0 4px"><b>Nivel ${l}</b>${sel?(l<c.lvl?' <span class="mut">· confirmada</span>':""):' <span class="warn">· Elegí una</span>'}</p><div class="lg">`+[0,1].map(k=>{const a=AB[c.cls][i0+k],t=k?"s":"w";return`<button class="card ${sel==t?"sel":""}" ${l<c.lvl&&sel?"disabled":""} onclick="pickA(${l},'${t}')"><b>${a[0]}</b> <span class="mut">(${k?"Fuerte":"Débil"})</span><br><b>${am(c.cls,i0+k)}</b><br><span>${a[1]}</span></button>`}).join("")+"</div>"}
+ if(c.lvl>=3)h+=`<p style="margin:12px 0 4px"><b>Nivel 3 · Dote</b></p><input value="${esc(c.dote||"")}" placeholder="Dote elegida" onchange="cur().dote=this.value;save()" style="width:100%" aria-label="Dote">`;
+ return h+"</div>"}
+/* ---- ACCIONES Y USOS ---- */
+const AM={"Brujo":["AA 3d","AB 1c","AB 3u","AA 1c","AA 2d","AA 1c","AA -","AB 1c"],"Astrólogo":["AA 3d","AB 1c","AB 2d","AA 1c","AB 3d","AA 1c","R 3d","AA 1c"],"Invocador":["AA 3d","AB 1c","AB 3d","AA 1c","AB 2d","AA 1c","AA 3d","AA 1c"],"Nigromante":["AB 3c","AA 1c","AB 2c","AA 1c","AB 3c","AA 1c","AB 2c","AA 1c"],"Explorador del bosque":["AA 3d","AA 1c","AB 3d","AB 1c","AA 3d","AB 1c","R 3d","AB -"],"Acróbata":["AA 3d","AB 1c","R 3d","AA 1c","R 3d","AA 1c","R 3d","AA 1c"],"Clérigo del arte":["R 5d","R 1c","AB 3d","AA 1c","AB 2d","AA 1c","AA 3d","AA 1x5"],"Bardo":["P 3d","AB 1c","AB 3d","AA 1c","R 3d","AB 1c","AA 3d","AA 1c"],"Trotamundos del corazón":["R 3c","AA 1c","AB 2c","AB 1c","AA 3c","AB 1c","R 2c","AA 1c"],"Sombra sagrada":["AB 5d","AB 1c","AB 3d","AB 1c","AB 3d","AB 1c","AB 2d","AB 1c"],"Artificiero":["AA 2d","AB 1c","AB 3d","AB 1c","AB 3d","AA 1c","R 3d","AB 1c"],"Cocinero":["AB 3d","AA 1c","AB 3d","AA 1c","AB 3d","AA 1c","AA 3d","AA 1c"]};
+const AN={AA:"Acción",AB:"Acción bonus",R:"Reacción",P:"Pasiva"};
+const spec=(cl,i)=>{const[a,u]=AM[cl][i].split(" ");return{a,u,n:u=="-"?0:parseInt(u)}};
+const ul=u=>u=="-"?"sin límite indicado":u=="1x5"?"1 vez cada 5 días":parseInt(u)+(u.endsWith("d")?" por descanso largo":u.endsWith("c")?" por combate":" usos");
+const am=(cl,i)=>{const s=spec(cl,i);return`${s.a} (${AN[s.a]}) · ${ul(s.u)}`};
+function useAb(i){const c=cur(),x=calc(c),a=AB[c.cls][i],s=spec(c.cls,i);c.us=c.us||{};if(s.n)c.us[i]=(c.us[i]||0)+1;
+ say(a[2]?`${a[0]} (${s.a}): ${fm(a[2])} ${dr(a[2],x,0)}`:`${a[0]} (${s.a}) usada`);sheet()}
+function backAb(i){const c=cur();c.us[i]=Math.max(0,(c.us[i]||0)-1);save();sheet()}
+function rstAb(m){const c=cur();Object.keys(c.us||{}).forEach(i=>{if(m=="d"||spec(c.cls,i).u.endsWith("c"))delete c.us[i]});save();sheet()}
+function myAb(c){const P=picked(c);if(!P.length)return"";c.us=c.us||{};
+ return`<div class="card"><h2>Mis habilidades</h2><div class="row" style="margin-bottom:8px"><button onclick="rstAb('c')">Nuevo combate</button><button onclick="rstAb('d')">Descanso largo</button></div>`+P.map(i=>{const a=AB[c.cls][i],s=spec(c.cls,i),u=c.us[i]||0,left=s.n-u;
+  return`<div class="f"><span class="n">${a[0]}<br><small class="mut">${s.a} (${AN[s.a]}) · ${ul(s.u)}</small></span>${s.n?`<span class="hp">${left}/${s.n}</span>`:""}<button class="pri" ${s.n&&left<=0?"disabled":""} onclick="useAb(${i})">Usar${a[2]?" · "+fm(a[2]):""}</button>${s.n&&u?`<button onclick="backAb(${i})" aria-label="Devolver un uso">↺</button>`:""}</div>`}).join("")+"</div>"}
+/* ---- DADOS INICIALES ---- */
+const NOMS=["Pip","Nuez","Bigotes","Tilda","Rufo","Mica","Zarpa","Lirio","Brisa","Tuerca","Canela","Sombra","Migas","Hojarasca"];
+function pool(){const c=cur();if(c.done)return;c.pool=[0,0,0,0].map(()=>d(5)+1);c.asg={};save();sheet()}
+function asg(q,v){const c=cur();c.asg=c.asg||{};if(v==="")delete c.asg[q];else c.asg[q]=+v;save();sheet()}
+function asgOk(){const c=cur(),a=c.asg||{};if(Object.keys(a).length<4)return;const b={};for(const q in SN)b[q]=c.pool[a[q]];c.base=b;c.done=1;delete c.asg;save();sheet()}
+function dicePanel(c){
+ if(c.done)return`<p class="mut" style="margin:0 0 10px">Dados iniciales: <b>${c.pool.join(", ")}</b>. Ya están asignados y no se pueden volver a tirar.</p>`;
+ if(!Array.isArray(c.pool))return'<div class="row" style="margin-bottom:10px"><button class="pri" onclick="pool()">Tirar los 4 dados iniciales</button><span class="mut">Cada dado sale de 2 a 6. Después tenés que asignarlos a tus estadísticas.</span></div>';
+ const a=c.asg||{},used=Object.values(a);
+ return`<div class="card" style="border-color:var(--acc)"><b>Asigná tus dados</b><p class="mut" style="margin:4px 0 8px">Salieron: ${c.pool.map(v=>`<b>${v}</b>`).join(", ")}. Tenés que poner los 4, uno en cada estadística.</p><div class="row">${Object.keys(SN).map(q=>`<label>${SN[q]} <select onchange="asg('${q}',this.value)"><option value="">—</option>${c.pool.map((v,i)=>`<option value="${i}" ${a[q]===i?"selected":""} ${used.includes(i)&&a[q]!==i?"disabled":""}>${v} (dado ${i+1})</option>`).join("")}</select></label>`).join("")}<button class="pri" ${used.length<4?"disabled":""} onclick="asgOk()">Confirmar</button></div></div>`}
+function randC(){const rs=Object.keys(R),cs=Object.keys(K),race=rs[d(rs.length)-1],pl=[0,0,0,0].map(()=>d(5)+1),ord=["F","I","O","C"].sort(()=>Math.random()-.5),base={},x={F:0,I:0,O:0,C:0};
+ ord.forEach((q,i)=>base[q]=pl[i]);if(race=="Ratón arlequín")ord.slice(0,2).forEach(q=>x[q]=2);
+ const c={id:Date.now(),name:NOMS[d(NOMS.length)-1],race,cls:cs[d(cs.length)-1],lvl:1,base,x,hpAdj:0,acAdj:0,pool:pl,done:1};S.chars.push(c);S.sel=c.id;save();render()}
+/* ---- SUBIR DE NIVEL ---- */
+function lvBox(c){if(!c.done)return`<span class="row"><b>Nivel ${c.lvl}</b><span class="warn">Tirá y asigná tus dados para poder subir de nivel</span></span>`;if(c.lc)return`<span class="row"><b>¿Pasar al nivel ${c.lvl+1}?</b><span class="mut">No se puede volver atrás.</span><button class="pri" onclick="lvUp(1)">Confirmar</button><button onclick="lvUp(0)">Cancelar</button></span>`;
+ return`<span class="row"><b>Nivel ${c.lvl}</b>${c.lvl<5?'<button onclick="lvAsk()">Subir de nivel</button>':'<span class="mut">(máximo)</span>'}</span>`}
+function lvAsk(){cur().lc=1;sheet()}
+function lvUp(ok){const c=cur();c.lc=0;if(ok&&c.lvl<5)c.lvl++;save();sheet();list()}
+/* ---- MUSICA DE FONDO ---- */
+const BGM="/_blob/2c3617782ee8f6ae027bb31ee210b8f9",PSONG="/_blob/5bce6d98b5c8f3760fea32f4da19663b",P2SONG="/_blob/1508f59c6bf22bcb5b5fc721eafd0df6",P3SONG="/_blob/17692fac6562ac7929459ea0aaf03002";let BG=null,PS=null,P2=null,P3=null;
+function bgOn(){const place=S.tab=="bd"&&(BP==4||BP==5),pl2=(S.tab=="bd"&&(BP==2||BP==3))||S.tab=="ml",pl3=S.tab=="bd"&&(BP==0||BP==1),w=(S.bgOff||MG.g)?"":place?"ps":pl2?"p2":pl3?"p3":"bg";
+ try{if(BG&&w!="bg")BG.pause();if(PS&&w!="ps")PS.pause();if(P2&&w!="p2")P2.pause();if(P3&&w!="p3")P3.pause();
+  if(w=="bg"){if(!BG){BG=new Audio(BGM);BG.loop=true;BG.volume=0.1}BG.play().catch(()=>{})}
+  if(w=="p3"){if(!P3){P3=new Audio(P3SONG);P3.loop=true;P3.volume=0.2}P3.play().catch(()=>{})}
+  if(w=="p2"){if(!P2){P2=new Audio(P2SONG);P2.loop=true;P2.volume=0.2}P2.play().catch(()=>{})}
+  if(w=="ps"){if(!PS){PS=new Audio(PSONG);PS.loop=true;PS.volume=0.2}PS.play().catch(()=>{})}}catch(e){}}
+function bgOff(){try{if(BG)BG.pause();if(PS)PS.pause();if(P2)P2.pause();if(P3)P3.pause()}catch(e){}}
+function bgLbl(){const b=$("#bgb");if(b)b.textContent="Música de fondo: "+(S.bgOff?"no":"sí")}
+function bgTog(){S.bgOff=!S.bgOff;save();S.bgOff?bgOff():bgOn();bgLbl()}
+/* ---- MUSICA DE MINIJUEGOS ---- */
+const SONG="/_blob/63b103c296ad5beb3af06c5f87d98253";let AU=null;
+function musicOn(keep){bgOff();if(MG.mute)return;try{if(!AU){AU=new Audio(SONG);AU.loop=true;AU.volume=0.2}if(!keep)AU.currentTime=0;AU.play().catch(()=>{})}catch(e){}}
+function musicOff(){try{if(AU)AU.pause()}catch(e){}}
+function mgMute(b){MG.mute=!MG.mute;b.textContent="Música: "+(MG.mute?"no":"sí");if(MG.mute)musicOff();else if(MG.g)musicOn(true)}
+/* ---- MINIJUEGOS DEL CARNAVAL ---- */
+const MG={d:0,t:null,l:-1},MGN=["Fácil","Intermedio","Difícil"];
+function mgRender(msg){const c=$("#mgc");if(!c)return;
+ c.innerHTML=`<h2>Minijuegos</h2><p class="mut">Elegí la dificultad y probá un minijuego al azar: secuencia de colores, tiro al blanco o adivinar el número. Todos tienen tiempo límite: cuanto más difícil, menos tiempo.</p><div class="row">${MGN.map((n,i)=>`<button class="${MG.d==i?"on":""}" onclick="MG.d=${i};mgRender()">${n}</button>`).join("")}<button class="pri" onclick="mgPlay()">Jugar minijuego aleatorio</button><button onclick="mgMute(this)">Música: ${MG.mute?"no":"sí"}</button></div><div id="mg" style="margin-top:12px">${msg||""}</div>`}
+function mgEnd(w,t){MG.g=0;musicOff();bgOn();say(`Carnaval · ${MGN[MG.d]}: ${w?"ganaste":"perdiste"} (${t})`);mgRender(`<p style="margin:0"><b>${w?"¡Ganaste!":"Perdiste."}</b> ${t}${w?" Contale al DM para ver tu premio.":""}</p>`)}
+function mgPlay(){MG.g=1;musicOn();let g=d(3)-1;if(g==MG.l)g=(g+d(2))%3;MG.l=g;[simon,tiro,numj][g]()}
+function simon(){const L=[3,5,7][MG.d],sp=[650,500,380][MG.d],TS=[25,18,12][MG.d],cs=["#d33","#36c","#2a9d3a","#e6b800"],q=Array.from({length:L},()=>d(4)-1);let i=0,ok=false;
+ $("#mg").innerHTML=`<b>Secuencia de colores</b> · repetí ${L} colores en orden, con ${TS} s desde tu turno<div class="row" id="sb" style="margin:10px 0"></div><span id="ss" class="mut">Mirá bien…</span>`;
+ const B=cs.map((c,k)=>{const b=document.createElement("button");b.style.cssText=`width:72px;height:72px;background:${c};opacity:.6;border-color:rgba(0,0,0,.3)`;b.disabled=true;b.setAttribute("aria-label","Color "+(k+1));b.onclick=()=>press(k);$("#sb").appendChild(b);return b});
+ const fl=(k,ms)=>{B[k].style.opacity=1;setTimeout(()=>B[k].style.opacity=.6,ms*.7)};
+ q.forEach((k,j)=>setTimeout(()=>fl(k,sp),800+j*sp));
+ setTimeout(()=>{B.forEach(b=>b.disabled=false);ok=true;let t=TS;const s=$("#ss");if(s)s.textContent="¡Tu turno! · "+t+" s";const iv=setInterval(()=>{const e=$("#ss");if(!ok||!e){clearInterval(iv);return}t--;e.textContent="¡Tu turno! · "+t+" s";if(t<=0){ok=false;clearInterval(iv);mgEnd(0,"se acabó el tiempo.")}},1000)},800+L*sp);
+ function press(k){if(!ok)return;fl(k,300);if(k!=q[i]){ok=false;mgEnd(0,"te equivocaste en el color "+(i+1)+".");return}i++;if(i==L){ok=false;mgEnd(1,"repetiste los "+L+" colores.")}}}
+function tiro(){const N=[8,10,12][MG.d],T=[15,12,10][MG.d],S=[56,44,32][MG.d];let h=0,t=T,end=0;
+ $("#mg").innerHTML=`<b>Tiro al blanco</b> · acertá ${N} blancos en ${T} s<div class="row"><span id="th">Aciertos 0/${N}</span><span id="tt">${T} s</span></div><div id="ta" style="position:relative;height:220px;border:2px solid var(--line);border-radius:8px;background:var(--in);overflow:hidden"></div>`;
+ const a=$("#ta"),b=document.createElement("button");b.textContent="◎";b.setAttribute("aria-label","Blanco");b.style.cssText=`position:absolute;width:${S}px;height:${S}px;border-radius:50%;padding:0;font-size:${S*.6}px;line-height:1`;a.appendChild(b);
+ const mv=()=>{b.style.left=Math.random()*(a.clientWidth-S)+"px";b.style.top=Math.random()*(a.clientHeight-S)+"px"};mv();
+ b.onclick=()=>{if(end)return;h++;$("#th").textContent=`Aciertos ${h}/${N}`;if(h>=N){end=1;clearInterval(iv);mgEnd(1,`${N} blancos en ${T-t} s.`)}else mv()};
+ const iv=setInterval(()=>{if(!document.body.contains(a)){clearInterval(iv);return}t--;$("#tt").textContent=t+" s";if(t<=0&&!end){end=1;clearInterval(iv);mgEnd(0,`acertaste ${h} de ${N}.`)}},1000)}
+function numj(){const R=[20,50,100][MG.d],K=[5,6,7][MG.d],TN=[45,35,25][MG.d],n=d(R);let k=K,t=TN,fin=0;
+ $("#mg").innerHTML=`<b>Adiviná el número</b> · entre 1 y ${R}, con ${K} intentos y ${TN} s<div class="row" style="margin-top:8px"><input id="ng" type="number" min="1" max="${R}" aria-label="Número"><button class="pri" id="nb">Probar</button></div><p id="nt" class="mut">${TN} s</p><p id="nm" class="mut"></p>`;
+ const go=()=>{if(fin)return;const v=+$("#ng").value;if(!v)return;k--;if(v==n){fin=1;mgEnd(1,`era el ${n}, en ${K-k} intentos.`);return}if(k<=0){fin=1;mgEnd(0,`el número era ${n}.`);return}$("#nm").textContent=`${v<n?"Más alto":"Más bajo"} · te quedan ${k} intentos`;$("#ng").value="";$("#ng").focus()};
+ $("#nb").onclick=go;$("#ng").onkeydown=e=>{if(e.key=="Enter")go()};
+ const iv=setInterval(()=>{const e=$("#nt");if(fin||!e){clearInterval(iv);return}t--;e.textContent=t+" s";if(t<=0){fin=1;clearInterval(iv);mgEnd(0,`se acabó el tiempo, era el ${n}.`)}},1000)}
+/* ---- LUGARES ---- */
+let BP=-1;const CH={};
+const PL=[
+{t:"p1",n:"Tipsy",r:"dueña del bar",g:"¡Pasá, pasá! Soy Tipsy, la dueña de este bar. Hoy hay tres clientes y a cada uno le podés invitar un trago. ¿Qué querés saber?"},
+{t:"p2",n:"La tendera",r:"encargada de la tienda de recuerdos",g:"Bienvenido a la tienda de recuerdos. Acá se compran objetos y mejoras. Preguntame lo que quieras."},
+{t:"p4",n:"Elenoar",r:"guardiana del cementerio",g:"Shh… Soy Elenoar, guardiana de este cementerio. Acá se cambian maldiciones por objetos, oro u otras cosas. Preguntá, pero con respeto.",q:"¿Qué maldiciones hay?",k:"Las maldiciones que existen son: "+ML.map(m=>m[0]+" ("+m[1]+")").join("; ")+"."},
+{t:"p3",n:"Colitas",r:"anfitrión de la posada y discoteca",g:"¡Hola, hola! Soy Colitas, de la posada. Hay lugar para dormir y también la discoteca, para arruinarte un poco más. ¿Qué te cuento?"},
+{t:"p1",n:"Capitán Doble Parche",r:"pirata dueño del barco",g:"¡Arrr! Soy el capitán Doble Parche de Ojos. Vendo cofres de 3 tipos y lo que traen adentro es una sorpresa. ¿Qué querés saber, grumete?"},
+{t:"p2",n:"El maestro de ceremonias",r:"presentador del carnaval",g:"¡Pasen y vean! Soy el maestro de ceremonias del Carnaval de las Curiosidades: minijuegos y cosas para comprar, para conseguir objetos raros. ¿Qué querés saber?"}];
+function openP(i){BP=i;MG.g=0;musicOff();bgOn();bd()}
+function bd(){const el=$("#t-bd");
+ if(BP<0){document.body.removeAttribute("data-p");
+  el.innerHTML=`<div class="card"><h2>Backdoors</h2><p class="mut" style="margin:0">Elegí una puerta para entrar y hablar con quien la atiende.</p></div><div class="lg">`+BD.map((x,i)=>`<button class="card" onclick="openP(${i})"><h2>Puerta ${i+1} · ${x[0]}</h2><span>${x[1]}</span></button>`).join("")+"</div>";return}
+ const x=BD[BP],p=PL[BP];document.body.setAttribute("data-p",p.t);if(!CH[BP])CH[BP]=[{w:"n",t:p.g}];
+ const qs=["¿Qué hace este lugar?","¿Cómo funciona?","¿Qué puedo conseguir acá?"].concat(p.q?[p.q]:[]);
+ el.innerHTML=`<div class="row" style="margin-bottom:12px"><button onclick="openP(-1)">← Volver a las puertas</button></div><div class="card"><h2>${x[0]}</h2><p class="mut" style="margin:0">${x[1]}</p></div><div class="card"><h2>${esc(p.n)}</h2><p class="mut" style="margin:0 0 8px">${esc(p.r)}</p><div id="ch" aria-live="polite"></div><div class="row" style="margin-top:10px">${qs.map(q=>`<button onclick="ask(this.textContent)">${q}</button>`).join("")}</div><div class="row" style="margin-top:10px"><input id="qi" placeholder="Preguntale algo a ${esc(p.n)}" style="flex:1;min-width:180px" onkeydown="if(event.key=='Enter')askI()"><button class="pri" onclick="askI()">Preguntar</button></div></div>`+(BP==5?'<div class="card" id="mgc"></div>':"");chat();if(BP==5)mgRender()}
+function chat(){const c=$("#ch");if(!c)return;c.textContent="";(CH[BP]||[]).forEach(m=>{const e=document.createElement("div");e.className="bub "+m.w;e.textContent=m.t;c.appendChild(e)});c.scrollTop=c.scrollHeight}
+function askI(){const i=$("#qi"),q=i.value.trim();if(!q)return;i.value="";ask(q)}
+async function ask(q){if(ask.b)return;ask.b=1;const k=BP,p=PL[k],b=BD[k],h=CH[k];let out="";
+ const hist=h.slice(-8).map(m=>(m.w=="p"?"Jugador: ":p.n+": ")+m.t).join("\n");
+ h.push({w:"p",t:q});h.push({w:"n",t:"…"});const ix=h.length-1;chat();
+ try{const sm=window.claude?await claude.use("sample"):null;
+  if(sm){const r=await sm(`Sos ${p.n}, ${p.r}, en un juego de rol de fantasía con animales que hablan. Respondé en español rioplatense, siempre en personaje, en 1 a 3 oraciones y sin markdown. Lugar: ${b[0]}. Lo único que sabés sobre este lugar: ${b[1]} ${p.k||""} No inventes precios, probabilidades, reglas ni objetos concretos: si te preguntan algo que no está en esa información, decí en personaje que eso lo decide el DM y que se lo pregunten a él. Si la pregunta no tiene que ver con el juego, volvé amablemente al tema.\nConversación hasta ahora:\n${hist}\nJugador: ${q}\n${p.n}:`,{cache:false,modelTier:"quick"});out=(r.text||"").trim()}
+ }catch(e){}
+ if(!out)out=`${b[1]} Los detalles los decide el DM, preguntale a él.`;
+ h[ix]={w:"n",t:out};ask.b=0;if(BP==k)chat()}
+/* ---- MAPAS ---- */
+const M={maps:S.lmaps||[],cs:40,dm:true,sh:false,tool:"mv",sel:null,col:null,key:""};
+const TC={".":"#d9c9a0","#":"#4a3b2a","~":"#4f8fbf","g":"#86ad5e"},KC={pj:"#2f6b34",en:"#b3261e",np:"#c9961a"},KN={pj:"Aliado",en:"Enemigo",np:"NPC"};
+const cm=()=>M.maps.find(m=>m.id==S.mapId)||M.maps[0];
+const cl=o=>JSON.parse(JSON.stringify(o));
+const paintT=()=>M.dm&&".#~g".includes(M.tool);
+function commit(m,full){const i=M.maps.findIndex(z=>z.id==m.id);if(i<0)M.maps.push(m);else M.maps[i]=m;S.mapId=m.id;
+ if(M.col)M.col.doc(m.id).set(m).catch(()=>toast("No se pudo guardar el mapa"));else S.lmaps=M.maps;save();full?mapUI():part()}
+function part(){if(!$("#mc"))return mapUI();draw(cm());$("#tl").innerHTML=tokList()}
+function tokList(){const m=cm();if(!m)return"";return(M.dm&&m.k.length?'<div class="row" style="margin-bottom:8px"><button class="pri" onclick="nextT()">Siguiente turno</button></div>':"")+m.k.map(t=>`<div class="f ${m.a==t.i?"t":""}"><span style="color:${KC[t.k]}">●</span><span class="n">${esc(t.n)}</span><span class="mut">${KN[t.k]}</span>${M.dm?`<button onclick="act('${t.i}')">Turno</button><button onclick="rmT('${t.i}')" aria-label="Quitar">✕</button>`:""}</div>`).join("")||'<p class="mut">Todavía no hay fichas en este mapa.</p>'}
+function act(id){const w=cl(cm());w.a=id;commit(w)}
+function nextT(){const w=cl(cm());if(!w.k.length)return;const i=w.k.findIndex(t=>t.i==w.a);w.a=w.k[(i+1)%w.k.length].i;commit(w)}
+function rmT(id){const w=cl(cm());w.k=w.k.filter(t=>t.i!=id);if(w.a==id)w.a="";if(M.sel==id)M.sel=null;commit(w)}
+function setTool(t){M.tool=t;M.sel=null;mapUI()}
+function newM(){const w=Math.max(5,Math.min(40,+$("#mw").value||16)),h=Math.max(5,Math.min(40,+$("#mh").value||12));commit({id:"m"+Date.now(),name:$("#mn").value.trim()||"Mapa "+(M.maps.length+1),w,h,t:".".repeat(w*h),k:[],a:""},1)}
+function delM(){const b=$("#mdel");if(!M.dc){M.dc=1;b.textContent="Tocá otra vez para borrar";setTimeout(()=>{M.dc=0;if(b)b.textContent="Borrar mapa"},3000);return}
+ M.dc=0;const m=cm();M.maps=M.maps.filter(z=>z.id!=m.id);if(M.col)M.col.doc(m.id).delete().catch(()=>{});else S.lmaps=M.maps;S.mapId="";M.sel=null;save();mapUI()}
+function mapUI(){const m=cm(),el=$("#t-ma"),dm=M.dm;M.key=M.maps.map(z=>z.id+z.name).join();
+ const TB=[["mv","Mover"],[".","Suelo"],["#","Pared"],["~","Agua"],["g","Pasto"],["add","Añadir ficha"],["del","Quitar ficha"]];
+ M.cs=m?Math.max(26,Math.min(48,Math.floor(Math.min(innerWidth-48,900)/m.w))):40;
+ let h=`<div class="card"><h2>Mapa</h2><p class="mut">${M.sh?"Compartido en vivo con quien abra el enlace.":"Se guarda solo en este dispositivo."} ${dm?"Sos el DM: armás el mapa y las fichas.":"Tocá un aliado y luego una casilla para moverlo."}</p><div class="row">`;
+ if(M.maps.length)h+=`<select aria-label="Mapa" onchange="S.mapId=this.value;M.sel=null;save();mapUI()">${M.maps.map(z=>`<option value="${z.id}" ${m&&z.id==m.id?"selected":""}>${esc(z.name)}</option>`).join("")}</select>`;
+ if(dm)h+=`<input id="mn" placeholder="Nombre del mapa" style="width:150px"><label>Ancho <input id="mw" type="number" min="5" max="40" value="16"></label><label>Alto <input id="mh" type="number" min="5" max="40" value="12"></label><button class="pri" onclick="newM()">Crear mapa</button>${m?'<button id="mdel" onclick="delM()">Borrar mapa</button>':""}`;
+ h+="</div></div>";
+ if(!m){el.innerHTML=h+`<p class="mut">${dm?"Creá tu primer mapa para empezar.":"El DM todavía no creó ningún mapa."}</p>`;return}
+ if(dm){h+='<div class="card"><div class="row">'+TB.map(([k,n])=>`<button class="tool ${M.tool==k?"on":""}" onclick="setTool('${k}')">${n}</button>`).join("")+"</div>";
+  if(M.tool=="add")h+=`<div class="row" style="margin-top:8px"><select id="ak" aria-label="Tipo" onchange="akc()"><option value="en">Enemigo</option><option value="pj">Personaje</option><option value="np">NPC</option></select><select id="ap" class="hide" aria-label="Personaje"><option value="">Elegí un personaje</option>${S.chars.map(c=>`<option>${esc(c.name)}</option>`).join("")}</select><input id="an" placeholder="Nombre del enemigo"><span class="mut">Después tocá una casilla del mapa.</span></div>`;
+  h+="</div>"}
+ h+=imgBox(m);h+=`<div class="mw"><canvas id="mc" style="display:block;touch-action:${paintT()?"none":"auto"}"></canvas></div><div id="tl">${tokList()}</div>`;
+ el.innerHTML=h;draw(m);const cv=$("#mc");cv.onpointerdown=pd;cv.onpointermove=pm;cv.onpointerup=cv.onpointerleave=pu}
+function draw(m){const cv=$("#mc");if(!cv||!m)return;const cs=M.cs,r=window.devicePixelRatio||1;cv.width=m.w*cs*r;cv.height=m.h*cs*r;cv.style.width=m.w*cs+"px";cv.style.height=m.h*cs+"px";
+ const x=cv.getContext("2d");x.scale(r,r);
+ for(let i=0;i<m.w*m.h;i++){x.fillStyle=TC[m.t[i]]||TC["."];x.fillRect(i%m.w*cs,Math.floor(i/m.w)*cs,cs,cs)}
+ x.strokeStyle="rgba(0,0,0,.25)";x.lineWidth=1;x.beginPath();for(let i=0;i<=m.w;i++){x.moveTo(i*cs,0);x.lineTo(i*cs,m.h*cs)}for(let j=0;j<=m.h;j++){x.moveTo(0,j*cs);x.lineTo(m.w*cs,j*cs)}x.stroke();
+ x.textAlign="center";x.textBaseline="middle";x.font="700 "+cs*.4+"px 'EB Garamond',Georgia,serif";
+ m.k.forEach(t=>{const cx=t.x*cs+cs/2,cy=t.y*cs+cs*.4,ring=(c,dash)=>{x.beginPath();x.arc(cx,cy,cs*.38,0,7);x.setLineDash(dash||[]);x.lineWidth=3;x.strokeStyle=c;x.stroke();x.setLineDash([])};
+  x.beginPath();x.arc(cx,cy,cs*.3,0,7);x.fillStyle=KC[t.k];x.fill();x.lineWidth=2;x.strokeStyle="#fff";x.stroke();
+  if(m.a==t.i)ring("#f5c518");if(M.sel==t.i)ring("#00e5ff",[4,3]);
+  x.fillStyle="#fff";x.fillText((t.n[0]+(t.n.match(/\d+$/)||[""])[0]).toUpperCase(),cx,cy+1);x.textBaseline="bottom";x.font="600 "+Math.max(11,cs*.27)+"px 'EB Garamond',Georgia,serif";x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.8)";x.strokeText(t.n,cx,(t.y+1)*cs-1);x.fillText(t.n,cx,(t.y+1)*cs-1);x.textBaseline="middle";x.font="700 "+cs*.4+"px 'EB Garamond',Georgia,serif"})}
+function cell(e){const r=e.target.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/M.cs),Math.floor((e.clientY-r.top)/M.cs)]}
+function pt(X,Y){const w=M.wk;if(X<0||Y<0||X>=w.w||Y>=w.h)return;const i=Y*w.w+X;if(w.t[i]==M.tool)return;w.t=w.t.slice(0,i)+M.tool+w.t.slice(i+1);draw(w)}
+function pd(e){const m=cm(),[X,Y]=cell(e);if(X<0||Y<0||X>=m.w||Y>=m.h)return;const t=M.tool,tk=m.k.find(z=>z.x==X&&z.y==Y);
+ if(paintT()){M.wk=cl(m);M.p=1;pt(X,Y);return}
+ const w=cl(m);
+ if(t=="add"&&M.dm){if(tk)return;const k=$("#ak").value,b=k=="pj"?($("#an").value.trim()||$("#ap").value):$("#an").value.trim();if(!b){toast("Escribí un nombre para la ficha");return}const n=w.k.filter(z=>z.n.replace(/ \d+$/,"")==b).length;w.k.push({i:Date.now()+""+d(99),n:n?b+" "+(n+1):b,k,x:X,y:Y});commit(w);return}
+ if(t=="del"&&M.dm){if(!tk)return;w.k=w.k.filter(z=>z.i!=tk.i);if(w.a==tk.i)w.a="";commit(w);return}
+ if(tk){M.sel=(M.dm||tk.k=="pj")?tk.i:null;draw(m);return}
+ if(M.sel){const s=w.k.find(z=>z.i==M.sel);if(s){s.x=X;s.y=Y;commit(w)}}}
+function pm(e){if(M.p&&M.wk){const[X,Y]=cell(e);pt(X,Y)}}
+function pu(){if(M.p){M.p=0;const w=M.wk;M.wk=null;commit(w)}}
+function akc(){const k=$("#ak").value;$("#ap").classList.toggle("hide",k!="pj");$("#an").placeholder=k=="pj"?"o escribí otro nombre":k=="np"?"Nombre del NPC":"Nombre del enemigo"}
+function imgBox(m){const ok=m.img&&/^(\/_blob\/|data:image\/)/.test(m.img);if(!ok&&!M.dm)return"";
+ return`<div class="card"><h2>Vista del lugar</h2>${ok?`<img src="${esc(m.img)}" alt="Imagen del lugar" style="max-width:100%;border-radius:8px;display:block">`:'<p class="mut">Subí una imagen para que los jugadores vean cómo es el lugar. La cuadrícula va aparte, debajo.</p>'}${M.dm?`<div class="row" style="margin-top:8px"><label class="mut">${ok?"Cambiar":"Subir"} imagen <input type="file" accept="image/*" onchange="upImg(this.files[0])"></label>${ok?'<button onclick="rmImg()">Quitar imagen</button>':""}</div>`:""}</div>`}
+async function upImg(f){if(!f)return;try{const bm=await createImageBitmap(f),mx=M.col?1400:900,s=Math.min(1,mx/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+ const w=cl(cm());
+ if(M.as){const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.82));const u=await M.as.upload(b);w.img="/_blob/"+u.id}
+ else if(!M.col)w.img=c.toDataURL("image/jpeg",.6);
+ else{toast("No tenés permiso para subir imágenes");return}
+ commit(w,1)}catch(e){toast("No se pudo cargar la imagen")}}
+function rmImg(){const w=cl(cm());w.img="";commit(w,1)}
+(async()=>{try{if(!window.claude)return;const[db,u,ast]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("assets").catch(()=>null)]);if(!db)return;M.as=ast;
+ M.col=db.collection("maps");M.sh=true;M.dm=u?!!(await u.canEdit()):false;M.maps=[];
+ M.col.onSnapshot(s=>{M.maps=s.docs.map(z=>z.data());if(S.tab!="ma"||M.p)return;M.key!=M.maps.map(z=>z.id+z.name).join()?mapUI():part()})}catch(e){}})();
+tabs();render();bgLbl();document.addEventListener("pointerdown",bgOn,{once:true});
+</script></body></html>
